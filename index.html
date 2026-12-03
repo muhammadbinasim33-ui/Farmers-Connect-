@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Farmers Connect</title>
+<meta name="theme-color" content="#1f6f5c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Farmers Connect">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="Farmers Connect: mandi rates, government support and complaints in Urdu, with voice.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&family=Noto+Nastaliq+Urdu:wght@500;700&display=swap">
+<style>
+:root{--bg:#eef3f0;--surface:#fff;--ink:#12302b;--mute:#5c726c;--brand:#1f6f5c;--on-brand:#fff;--gold:#f2a900;--on-gold:#2b2000;--bad:#b3402f;--line:#d3e0da;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1b18;--surface:#17282450;--ink:#e6f2ee;--mute:#9fb8b0;--brand:#4fb89c;--on-brand:#06201a;--gold:#f5b81f;--bad:#ff8a77;--line:#2a403a}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Naskh Arabic","Noto Nastaliq Urdu",Tahoma,serif;font-size:18px;line-height:1.8}
+#app{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+main{flex:1;padding:16px 16px 96px}
+h1,h2{font-family:"Noto Nastaliq Urdu","Noto Naskh Arabic",serif;margin:0 0 8px;line-height:2.2}
+h2{font-size:24px}
+.aap{font-family:"Noto Nastaliq Urdu",serif;font-size:96px;line-height:1.5;color:var(--gold);font-weight:700;margin:0}
+.hero{background:var(--brand);color:var(--on-brand);border-radius:28px 28px 28px 6px;padding:20px 22px;display:flex;align-items:center;gap:14px}
+.hero p{margin:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.tile{background:var(--surface);border:2px solid var(--line);border-radius:20px;padding:14px;text-align:center;font:inherit;color:inherit;cursor:pointer;min-height:112px}
+.tile b{display:block;font-size:19px}
+.tile span{font-size:34px;display:block}
+.tile:active{border-color:var(--brand)}
+button{font:inherit}
+.btn{background:var(--brand);color:var(--on-brand);border:0;border-radius:16px;padding:10px 20px;font-weight:700;cursor:pointer;min-height:48px}
+.btn.alt{background:var(--gold);color:var(--on-gold)}
+.btn.ghost{background:transparent;color:var(--brand);border:2px solid var(--brand)}
+.mic{width:100%;margin-top:16px;font-size:20px;display:flex;justify-content:center;align-items:center;gap:10px}
+.mic.on{background:var(--bad);color:#fff}
+.card{background:var(--surface);border:2px solid var(--line);border-radius:20px;padding:14px 16px;margin-top:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.price{font-weight:700;color:var(--brand);font-size:22px}
+label{display:block;margin-top:10px;font-weight:700}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:8px 12px;min-height:48px}
+textarea{min-height:90px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav div{max-width:480px;margin:0 auto;display:flex}
+nav button{flex:1;background:none;border:0;color:var(--mute);padding:6px 0 4px;cursor:pointer;font-size:13px;line-height:1.4}
+nav button span{display:block;font-size:24px}
+nav button[aria-current="true"]{color:var(--brand);font-weight:700}
+.ok{border-color:var(--brand)}
+.warn{border-color:var(--bad);color:var(--bad)}
+.steps{display:flex;gap:6px;margin-top:8px}
+.steps i{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.steps i.d{background:var(--brand)}
+.note{font-size:14px;color:var(--mute)}
+a{color:var(--brand);font-weight:700}
+.say{background:none;border:0;font-size:22px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 18px;border-radius:30px;font-size:16px;display:none;z-index:9}
+</style>
+</head>
+<body>
+<div id="toast" role="status"></div>
+<div id="app"><main id="view"></main></div>
+<nav aria-label="مینو"><div id="nav"></div></nav>
+<script>
+var crops=[["گندم",3400,"۴۰ کلو"],["چاول",3900,"۴۰ کلو"],["کپاس",8200,"۴۰ کلو"],["گنا",400,"۴۰ کلو"]];
+var tabs=[["home","🏠","گھر"],["mandi","🌾","منڈی"],["haq","🤝","آپ کا حق"],["shikayat","📣","شکایت"],["madad","📍","مدد"]];
+var cur="home",saved=[];
+var recog=null,SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+try{var raw=localStorage.getItem("kaa-complaints");if(raw)saved=JSON.parse(raw)}catch(e){}
+function $(s){return document.querySelector(s)}
+function toast(t){var e=$("#toast");e.textContent=t;e.style.display="block";setTimeout(function(){e.style.display="none"},2400)}
+function speak(t){try{if(!window.speechSynthesis)return toast("آواز اس فون پر دستیاب نہیں");speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang="ur-PK";u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
+function num(n){return Number(n).toLocaleString("ur-PK")}
+function go(t){cur=t;render()}
+function listen(cb){
+ if(!SR)return toast("بولنے کی سہولت کے لیے Chrome یا Safari کا تازہ ورژن استعمال کریں");
+ var m=$(".mic");try{recog=new SR();recog.lang="ur-PK";recog.onstart=function(){if(m){m.classList.add("on");m.textContent="🎙️ سن رہا ہوں…"}};
+ recog.onresult=function(e){cb(e.results[0][0].transcript)};
+ recog.onerror=function(){toast("آواز سمجھ نہیں آئی، دوبارہ بولیں")};
+ recog.onend=function(){if(m){m.classList.remove("on");m.textContent="🎤 بول کر پوچھیں"}};recog.start()}catch(e){toast("مائیک دستیاب نہیں")}}
+function route(t){
+ if(/منڈی|بھاؤ|گندم|چاول|کپاس|گنا|ریٹ/.test(t)){var c=crops.filter(function(x){return t.indexOf(x[0])>-1})[0]||crops[0];go("mandi");showRate(c);return}
+ if(/حق|امداد|مدد|احساس|کارڈ/.test(t))return go("haq");
+ if(/شکایت|مزدوری|پیسے|ظلم/.test(t))return go("shikayat");
+ if(/کلینک|ہسپتال|پانی|ٹینکر|صحت/.test(t))return go("madad");
+ toast("سنا: "+t)}
+function showRate(c){var s=c[0]+" کا بھاؤ آج "+num(c[1])+" روپے فی "+c[2]+" ہے۔";var b=$("#rate");if(b){b.innerHTML="<b>"+s+"</b>"}speak(s)}
+
+var views={
+home:function(){return '<div class="row" style="margin-bottom:12px"><b dir="ltr" style="font-size:24px;color:var(--brand);font-family:system-ui,sans-serif">🌾 Farmers Connect</b><span class="note">فارمرز کنیکٹ</span></div><div class="hero"><p class="aap" aria-hidden="true">آپ</p><p><b>السلام علیکم، احمد صاحب</b><br>آپ کا خیر مقدم ہے۔ آپ کیا جاننا چاہتے ہیں؟</p></div>'+
+ '<button class="btn alt mic" onclick="listen(route)">🎤 بول کر پوچھیں</button>'+
+ '<p class="note" style="text-align:center;margin:6px 0 0">مثال: "گندم کا بھاؤ" یا "شکایت"</p>'+
+ '<div class="grid">'+tabs.slice(1).map(function(t){return '<button class="tile" onclick="go(\''+t[0]+'\')"><span>'+t[1]+'</span><b>'+t[2]+'</b></button>'}).join("")+'</div>'+
+ '<div class="card"><b>عزت کوئی احسان نہیں، حق ہے۔</b><br><span class="note">یہاں ہر شخص کو "آپ" کہا جاتا ہے۔</span></div>'+
+ '<div class="card"><b>فون پر انسٹال کریں</b><br><span class="note">Android (Chrome): ⋮ مینو ← Install app۔<br>iPhone (Safari): شیئر ← Add to Home Screen۔</span></div>'},
+
+mandi:function(){return '<h2>منڈی بھاؤ</h2><p class="note">نمونہ ڈیٹا۔ اصل ایپ میں روزانہ سرکاری بھاؤ آئیں گے۔</p>'+
+ crops.map(function(c,i){return '<div class="card row"><div><b>'+c[0]+'</b><br><span class="note">فی '+c[2]+'</span></div><span class="price">'+num(c[1])+'</span><button class="say" aria-label="سنیں" onclick="showRate(crops['+i+'])">🔊</button></div>'}).join("")+
+ '<div class="card"><b>کیا آپ کو صحیح بھاؤ مل رہا ہے؟</b>'+
+ '<label for="cp">فصل</label><select id="cp">'+crops.map(function(c,i){return '<option value="'+i+'">'+c[0]+'</option>'}).join("")+'</select>'+
+ '<label for="offer">خریدار کتنے دے رہا ہے؟</label><input id="offer" type="number" inputmode="numeric" placeholder="مثلاً 2000">'+
+ '<button class="btn" style="margin-top:12px" onclick="check()">جانچیں</button><div id="rate" style="margin-top:10px"></div></div>'},
+
+haq:function(){return '<h2>آپ کا حق</h2><p class="note">تین سوال بتائیں، ہم ممکنہ سرکاری مدد بتائیں گے۔</p>'+
+ '<div class="card"><label for="fam">گھر میں کتنے افراد ہیں؟</label><input id="fam" type="number" inputmode="numeric" value="5" min="1">'+
+ '<label for="inc">ماہانہ آمدنی</label><select id="inc"><option value="1">۳۰ ہزار سے کم</option><option value="2">۳۰ سے ۵۰ ہزار</option><option value="3">۵۰ ہزار سے زیادہ</option></select>'+
+ '<label for="land">زمین</label><select id="land"><option value="0">اپنی زمین نہیں</option><option value="1">۱۲ ایکڑ سے کم</option><option value="2">۱۲ ایکڑ سے زیادہ</option></select>'+
+ '<button class="btn" style="margin-top:12px" onclick="eligible()">میرا حق دیکھیں</button></div><div id="res"></div>'},
+
+shikayat:function(){return '<h2>شکایت</h2>'+
+ '<div class="card"><label for="kind">مسئلہ</label><select id="kind"><option>مزدوری نہیں ملی</option><option>کم بھاؤ دیا گیا</option><option>بدسلوکی</option><option>پانی یا بجلی کا مسئلہ</option><option>صحت کی سہولت نہیں ملی</option></select>'+
+ '<label for="txt">تفصیل</label><textarea id="txt" placeholder="کیا ہوا؟"></textarea>'+
+ '<div class="row" style="margin-top:12px"><button class="btn ghost mic" style="margin:0;width:auto" onclick="listen(function(t){$(\'#txt\').value+=t+\' \'})">🎤 بول کر لکھیں</button><button class="btn" onclick="send()">شکایت بھیجیں</button></div></div>'+
+ '<h2 style="margin-top:16px">آپ کی شکایات</h2>'+(saved.length?saved.map(function(s,i){var d=Math.min(3,Math.floor((Date.now()-s.t)/8000)+1);return '<div class="card"><div class="row"><b>'+s.k+'</b><span class="note">'+s.id+'</span></div><div class="steps"><i class="d"></i><i class="'+(d>1?'d':'')+'"></i><i class="'+(d>2?'d':'')+'"></i></div><span class="note">'+["","موصول ہو گئی","زیرِ جائزہ","حل ہو گئی"][d]+'</span></div>'}).join(""):'<p class="note">ابھی کوئی شکایت نہیں۔ اوپر سے پہلی شکایت درج کریں۔</p>')},
+
+madad:function(){return '<h2>قریبی مدد</h2><p class="note">نقشہ Google Maps میں کھلے گا۔</p>'+
+ [["🏥","قریبی کلینک اور ہسپتال","clinic+hospital"],["💧","پانی کا ٹینکر اور فلٹر پلانٹ","water+filtration+plant"],["💊","میڈیکل سٹور","pharmacy"],["🌾","منڈی اور کھاد ڈپو","grain+market"]].map(function(x){return '<a class="card row" style="text-decoration:none;color:inherit" target="_blank" rel="noopener" href="https://www.google.com/maps/search/'+x[2]+'+near+me"><span style="font-size:30px">'+x[0]+'</span><b style="flex:1;margin-inline-start:12px">'+x[1]+'</b><span>←</span></a>'}).join("")+
+ '<div class="card"><b>ہنگامی نمبر</b><br><a href="tel:1122">ریسکیو ۱۱۲۲</a> · <a href="tel:15">پولیس ۱۵</a> · <a href="tel:1099">انسانی حقوق ۱۰۹۹</a></div>'}
+};
+function check(){var c=crops[$("#cp").value],o=Number($("#offer").value),r=$("#rate");
+ if(!o){r.innerHTML='<span class="warn">پہلے رقم لکھیں۔</span>';return}
+ var s;if(o<c[1]*0.95){r.className="card warn";s="آپ کو کم بھاؤ مل رہا ہے۔ آج بھاؤ "+num(c[1])+" ہے۔ آپ "+num(c[1])+" مانگیں۔"}
+ else{r.className="card ok";s="یہ بھاؤ ٹھیک ہے۔ آج کا بھاؤ "+num(c[1])+" ہے۔"}
+ r.innerHTML="<b>"+s+"</b>";speak(s)}
+function eligible(){var f=+$("#fam").value||1,i=+$("#inc").value,l=+$("#land").value,out=[];
+ if(i==1)out.push(["احساس / بے نظیر انکم سپورٹ","کم آمدنی والے گھرانوں کے لیے ماہانہ مالی مدد۔ قریبی BISP دفتر یا 8171 پر اپنا شناختی کارڈ نمبر بھیجیں۔"]);
+ if(i<3)out.push(["صحت کارڈ","ہسپتال میں مفت علاج۔ شناختی کارڈ سے 8500 پر پیغام بھیج کر اہلیت دیکھیں۔"]);
+ if(l==1)out.push(["کسان کارڈ / زرعی امداد","کھاد اور بیج پر سہولت۔ زمین کی فرد لے کر زرعی دفتر جائیں۔"]);
+ if(f>=6&&i<3)out.push(["بچوں کے لیے تعلیمی وظیفہ","بڑے خاندان کے بچوں کے لیے وظیفے۔ اسکول کے ہیڈ ماسٹر سے پوچھیں۔"]);
+ var h=out.length?out.map(function(x){return '<div class="card ok"><b>✅ '+x[0]+'</b><br>'+x[1]+'</div>'}).join(""):'<div class="card">اس وقت کوئی اسکیم نہیں ملی۔ مقامی یونین کونسل سے پوچھیں۔</div>';
+ $("#res").innerHTML=h+'<p class="note">یہ صرف اندازہ ہے۔ اصل اہلیت کی تصدیق متعلقہ دفتر کرے گا۔ نمبر اور اسکیمیں بدل سکتی ہیں۔</p>';
+ speak(out.length?"آپ کو "+num(out.length)+" اسکیموں کے لیے اہل ہو سکتے ہیں۔":"کوئی اسکیم نہیں ملی۔")}
+function send(){var t=$("#txt").value.trim();if(!t)return toast("پہلے تفصیل لکھیں");
+ var id="KA-"+Math.floor(1000+Math.random()*9000);saved.unshift({id:id,k:$("#kind").value,t:Date.now()});
+ try{localStorage.setItem("kaa-complaints",JSON.stringify(saved))}catch(e){}
+ toast("شکایت درج ہو گئی: "+id);speak("آپ کی شکایت درج ہو گئی۔");render()}
+function render(){
+ $("#view").innerHTML=views[cur]();
+ $("#nav").innerHTML=tabs.map(function(t){return '<button onclick="go(\''+t[0]+'\')" '+(t[0]==cur?'aria-current="true"':'')+'><span>'+t[1]+'</span>'+t[2]+'</button>'}).join("");
+ window.scrollTo(0,0)}
+try{var mf={name:"Farmers Connect",short_name:"Farmers",start_url:location.href,display:"standalone",background_color:"#eef3f0",theme_color:"#1f6f5c",lang:"ur",dir:"rtl"};var ml=document.createElement("link");ml.rel="manifest";ml.href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify(mf));document.head.appendChild(ml)}catch(e){}
+render();
+</script>
+</body>
+</html>
