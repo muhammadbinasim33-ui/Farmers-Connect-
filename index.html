@@ -75,7 +75,7 @@ function $(s){return document.querySelector(s)}
 function toast(t){var e=$("#toast");e.textContent=t;e.style.display="block";setTimeout(function(){e.style.display="none"},2400)}
 function speak(t){try{if(!window.speechSynthesis)return toast("آواز اس فون پر دستیاب نہیں");speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang="ur-PK";u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
 function num(n){return Number(n).toLocaleString("ur-PK")}
-function go(t){cur=t;render()}
+function go(t){cur=t;render();if(t=="shikayat")loadStatus()}
 function listen(cb){
  if(!SR)return toast("بولنے کی سہولت کے لیے Chrome یا Safari کا تازہ ورژن استعمال کریں");
  var m=$(".mic");try{recog=new SR();recog.lang="ur-PK";recog.onstart=function(){if(m){m.classList.add("on");m.textContent="🎙️ سن رہا ہوں…"}};
@@ -143,18 +143,31 @@ function post(c){var b=new URLSearchParams();b.append("entry.2002602189",c.id);b
  return fetch(FORM,{method:"POST",mode:"no-cors",body:b}).then(function(){c.sent=true;save();if(cur=="shikayat")render()})}
 function flush(){saved.forEach(function(c){if(!c.sent&&c.d)post(c).catch(function(){})})}
 window.addEventListener("online",flush);
+var STATUS_URL="https://docs.google.com/spreadsheets/d/e/2PACX-1vRCE9jkYRWtyL1Fri813VVlHpUBsmZNsfQcNoLMP8_eYvgLHbFcpnXBwBlI2a7PLFwZphdnbEwxJf0R/pub?gid=0&single=true&output=csv"; /* paste the published Status CSV link between the quotes */
+var MAXID=1000;
+function loadStatus(){if(!STATUS_URL)return;
+ fetch(STATUS_URL+(STATUS_URL.indexOf("?")>-1?"&":"?")+"t="+Date.now()).then(function(r){return r.text()}).then(function(t){
+  var m={};t.split(/\r?\n/).slice(1).forEach(function(l){var p=l.split(",");if(p[0])m[p[0].trim()]=(p[1]||"").trim().toLowerCase()});
+  saved.forEach(function(c){var v=m[c.id];if(v)c.st=v=="resolved"?3:v=="in-progress"?2:1});save();if(cur=="shikayat")render()}).catch(function(){})}
+function freeId(cb){var used={};saved.forEach(function(c){used[c.id]=1});
+ function done(){var free=[];for(var i=1;i<=MAXID;i++){if(!used["PK"+i])free.push(i)}
+  if(!free.length)return cb(null);cb("PK"+free[Math.floor(Math.random()*free.length)])}
+ if(!STATUS_URL)return done();
+ fetch(STATUS_URL+(STATUS_URL.indexOf("?")>-1?"&":"?")+"t="+Date.now()).then(function(r){return r.text()}).then(function(t){
+  t.split(/\r?\n/).forEach(function(l){var id=l.split(",")[0].trim();if(id)used[id]=1});done()}).catch(done)}
 function send(){var t=$("#txt").value.trim();if(!t)return toast("پہلے تفصیل لکھیں");
- var id="KA-"+Math.floor(1000+Math.random()*9000);
- var c={id:id,k:$("#kind").value,d:t,dist:$("#dist").value.trim(),ph:$("#ph").value.trim(),t:Date.now(),st:1,sent:false};
- saved.unshift(c);save();
- post(c).catch(function(){toast("انٹرنیٹ آنے پر شکایت خود بخود بھیج دی جائے گی")});
- toast("شکایت درج ہو گئی: "+id);speak("آپ کی شکایت درج ہو گئی۔");render()}
+ freeId(function(id){
+  if(!id)return toast("آئی ڈی ختم ہو گئیں، ٹیم سے رابطہ کریں");
+  var c={id:id,k:$("#kind").value,d:t,dist:$("#dist").value.trim(),ph:$("#ph").value.trim(),t:Date.now(),st:1,sent:false};
+  saved.unshift(c);save();
+  post(c).catch(function(){toast("انٹرنیٹ آنے پر شکایت خود بخود بھیج دی جائے گی")});
+  toast("شکایت درج ہو گئی: "+id);speak("آپ کی شکایت درج ہو گئی۔");render()})}
 function render(){
  $("#view").innerHTML=views[cur]();
  $("#nav").innerHTML=tabs.map(function(t){return '<button onclick="go(\''+t[0]+'\')" '+(t[0]==cur?'aria-current="true"':'')+'><span>'+t[1]+'</span>'+t[2]+'</button>'}).join("");
  window.scrollTo(0,0)}
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")==0){navigator.serviceWorker.register("sw.js").catch(function(){})}
-flush();render();
+flush();loadStatus();render();
 </script>
 </body>
 </html>
