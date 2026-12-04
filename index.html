@@ -112,13 +112,14 @@ haq:function(){return '<h2>آپ کا حق</h2><p class="note">تین سوال ب
  '<button class="btn" style="margin-top:12px" onclick="eligible()">میرا حق دیکھیں</button></div><div id="res"></div>'},
 
 shikayat:function(){return '<h2>شکایت</h2>'+
+ '<div class="card ok"><b>🔎 اپنی شکایت کا اسٹیٹس دیکھیں</b><label for="sid">شکایت کی آئی ڈی</label><input id="sid" dir="ltr" placeholder="PK123" value="'+(saved[0]?saved[0].id:"")+'"><button class="btn alt" style="margin-top:10px;width:100%" onclick="checkStatus()">اسٹیٹس دیکھیں</button><div id="sres" style="margin-top:10px"></div></div>'+
  '<div class="card"><label for="kind">مسئلہ</label><select id="kind"><option>مزدوری نہیں ملی</option><option>کم بھاؤ دیا گیا</option><option>بدسلوکی</option><option>پانی یا بجلی کا مسئلہ</option><option>صحت کی سہولت نہیں ملی</option></select>'+
  '<label for="txt">تفصیل</label><textarea id="txt" placeholder="کیا ہوا؟"></textarea>'+
  '<label for="dist">ضلع</label><input id="dist" placeholder="مثلاً ملتان">'+
  '<label for="ph">فون نمبر (اختیاری)</label><input id="ph" type="tel" inputmode="tel" placeholder="03XX-XXXXXXX">'+
  '<p class="note" style="margin:6px 0 0">فون نمبر صرف رابطے کے لیے ہے اور ہماری ٹیم کے سوا کسی کو نہیں دکھایا جائے گا۔</p>'+
  '<div class="row" style="margin-top:12px"><button class="btn ghost mic" style="margin:0;width:auto" onclick="listen(function(t){$(\'#txt\').value+=t+\' \'})">🎤 بول کر لکھیں</button><button class="btn" onclick="send()">شکایت بھیجیں</button></div></div>'+
- '<h2 style="margin-top:16px">آپ کی شکایات</h2>'+(saved.length?saved.map(function(s,i){var d=s.st||1;return '<div class="card"><div class="row"><b>'+s.k+'</b><span class="note">'+s.id+'</span></div><div class="steps"><i class="d"></i><i class="'+(d>1?'d':'')+'"></i><i class="'+(d>2?'d':'')+'"></i></div><span class="note">'+["","موصول ہو گئی","زیرِ جائزہ","حل ہو گئی"][d]+(s.sent?"":" (بھیجنا باقی ہے)")+'</span></div>'}).join(""):'<p class="note">ابھی کوئی شکایت نہیں۔ اوپر سے پہلی شکایت درج کریں۔</p>')},
+ '<div class="row" style="margin-top:16px"><h2 style="margin:0">آپ کی شکایات</h2><button class="btn ghost" onclick="loadStatus(true)">🔄 تازہ کریں</button></div>'+(saved.length?saved.map(function(s,i){var d=s.st||1;return '<div class="card"><div class="row"><b>'+s.k+'</b><span class="note">'+s.id+'</span></div><div class="steps"><i class="d"></i><i class="'+(d>1?'d':'')+'"></i><i class="'+(d>2?'d':'')+'"></i></div><span class="note">'+["","موصول ہو گئی","زیرِ جائزہ","حل ہو گئی"][d]+(s.sent?"":" (بھیجنا باقی ہے)")+'</span></div>'}).join(""):'<p class="note">ابھی کوئی شکایت نہیں۔ اوپر سے پہلی شکایت درج کریں۔</p>')},
 
 madad:function(){return '<h2>قریبی مدد</h2><p class="note">نقشہ Google Maps میں کھلے گا۔</p>'+
  [["🏥","قریبی کلینک اور ہسپتال","clinic+hospital"],["💧","پانی کا ٹینکر اور فلٹر پلانٹ","water+filtration+plant"],["💊","میڈیکل سٹور","pharmacy"],["🌾","منڈی اور کھاد ڈپو","grain+market"]].map(function(x){return '<a class="card row" style="text-decoration:none;color:inherit" target="_blank" rel="noopener" href="https://www.google.com/maps/search/'+x[2]+'+near+me"><span style="font-size:30px">'+x[0]+'</span><b style="flex:1;margin-inline-start:12px">'+x[1]+'</b><span>←</span></a>'}).join("")+
@@ -145,10 +146,24 @@ function flush(){saved.forEach(function(c){if(!c.sent&&c.d)post(c).catch(functio
 window.addEventListener("online",flush);
 var STATUS_URL="https://docs.google.com/spreadsheets/d/e/2PACX-1vRCE9jkYRWtyL1Fri813VVlHpUBsmZNsfQcNoLMP8_eYvgLHbFcpnXBwBlI2a7PLFwZphdnbEwxJf0R/pub?gid=0&single=true&output=csv"; /* paste the published Status CSV link between the quotes */
 var MAXID=1000;
-function loadStatus(){if(!STATUS_URL)return;
- fetch(STATUS_URL+(STATUS_URL.indexOf("?")>-1?"&":"?")+"t="+Date.now()).then(function(r){return r.text()}).then(function(t){
-  var m={};t.split(/\r?\n/).slice(1).forEach(function(l){var p=l.split(",");if(p[0])m[p[0].trim()]=(p[1]||"").trim().toLowerCase()});
-  saved.forEach(function(c){var v=m[c.id];if(v)c.st=v=="resolved"?3:v=="in-progress"?2:1});save();if(cur=="shikayat")render()}).catch(function(){})}
+function checkStatus(){var id=($("#sid").value||"").replace(/\s+/g,"").toUpperCase();var r=$("#sres");
+ if(!id){toast("پہلے آئی ڈی لکھیں");return}
+ r.className="card";r.textContent="⏳ دیکھ رہے ہیں…";
+ fetch(STATUS_URL+(STATUS_URL.indexOf("?")>-1?"&":"?")+"t="+Date.now(),{cache:"no-store"}).then(function(x){if(!x.ok)throw 0;return x.text()}).then(function(t){
+  var v=null;t.split(/\r?\n/).slice(1).forEach(function(l){var p=l.split(",").map(function(x){return x.replace(/"/g,"").trim()});if(p[0]&&p[0].toUpperCase()==id)v=(p[1]||"received").toLowerCase()});
+  var s;
+  if(v===null){r.className="card warn";s="یہ آئی ڈی نہیں ملی۔ آئی ڈی دوبارہ دیکھیں، یا کچھ دیر بعد کوشش کریں۔"}
+  else if(/^(resolv|done|complete|closed)/.test(v)){r.className="card ok";s=id+": آپ کی شکایت حل ہو چکی ہے۔ ✅"}
+  else if(/^(in|progress|working)/.test(v)){r.className="card ok";s=id+": آپ کی شکایت پر کام جاری ہے۔"}
+  else{r.className="card ok";s=id+": آپ کی شکایت موصول ہو گئی ہے۔ ٹیم جائزہ لے رہی ہے۔"}
+  var b=document.createElement("b");b.textContent=s;r.textContent="";r.appendChild(b);speak(s);
+  saved.forEach(function(c){if(String(c.id).toUpperCase()==id&&v!==null){c.st=/^(resolv|done|complete|closed)/.test(v)?3:/^(in|progress|working)/.test(v)?2:1}});save()
+ }).catch(function(){r.className="card warn";r.textContent="اسٹیٹس لوڈ نہیں ہو سکا۔ انٹرنیٹ دیکھیں اور دوبارہ کوشش کریں۔"})}
+function loadStatus(manual){if(!STATUS_URL)return;
+ fetch(STATUS_URL+(STATUS_URL.indexOf("?")>-1?"&":"?")+"t="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+  var m={},n=0;t.split(/\r?\n/).slice(1).forEach(function(l){var p=l.split(",").map(function(x){return x.replace(/"/g,"").trim()});if(p[0]){m[p[0].toUpperCase()]=(p[1]||"").toLowerCase();n++}});
+  saved.forEach(function(c){var v=m[String(c.id).toUpperCase()];if(v){c.st=/^(resolv|done|complete|closed)/.test(v)?3:/^(in|progress|working)/.test(v)?2:1}});
+  save();if(cur=="shikayat")render();if(manual)toast("اسٹیٹس تازہ ہو گیا ("+n+" ریکارڈ)")}).catch(function(){if(manual)toast("اسٹیٹس لوڈ نہیں ہو سکا۔ انٹرنیٹ دیکھیں")})}
 function freeId(cb){var used={};saved.forEach(function(c){used[c.id]=1});
  function done(){var free=[];for(var i=1;i<=MAXID;i++){if(!used["PK"+i])free.push(i)}
   if(!free.length)return cb(null);cb("PK"+free[Math.floor(Math.random()*free.length)])}
