@@ -1,4 +1,3 @@
-Farmers Connect - PWA files for GitHub Pages
-Upload ALL of these to the root of your GitHub repository:
-  index.html, manifest.json, sw.js, icons/ (3 PNG files)
-Then: Settings > Pages > Deploy from branch > main > / (root).
+Farmers Connect
+An app for Low income Farmers, related to the Jazz World Diversity, Equity and Inclusion Concept 
+Helping Low income and marginalized communities
