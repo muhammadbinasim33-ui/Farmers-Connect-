@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Farmers Connect</title>
 <meta name="theme-color" content="#1f6f5c">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Farmers Connect">
@@ -111,8 +114,11 @@ haq:function(){return '<h2>آپ کا حق</h2><p class="note">تین سوال ب
 shikayat:function(){return '<h2>شکایت</h2>'+
  '<div class="card"><label for="kind">مسئلہ</label><select id="kind"><option>مزدوری نہیں ملی</option><option>کم بھاؤ دیا گیا</option><option>بدسلوکی</option><option>پانی یا بجلی کا مسئلہ</option><option>صحت کی سہولت نہیں ملی</option></select>'+
  '<label for="txt">تفصیل</label><textarea id="txt" placeholder="کیا ہوا؟"></textarea>'+
+ '<label for="dist">ضلع</label><input id="dist" placeholder="مثلاً ملتان">'+
+ '<label for="ph">فون نمبر (اختیاری)</label><input id="ph" type="tel" inputmode="tel" placeholder="03XX-XXXXXXX">'+
+ '<p class="note" style="margin:6px 0 0">فون نمبر صرف رابطے کے لیے ہے اور ہماری ٹیم کے سوا کسی کو نہیں دکھایا جائے گا۔</p>'+
  '<div class="row" style="margin-top:12px"><button class="btn ghost mic" style="margin:0;width:auto" onclick="listen(function(t){$(\'#txt\').value+=t+\' \'})">🎤 بول کر لکھیں</button><button class="btn" onclick="send()">شکایت بھیجیں</button></div></div>'+
- '<h2 style="margin-top:16px">آپ کی شکایات</h2>'+(saved.length?saved.map(function(s,i){var d=Math.min(3,Math.floor((Date.now()-s.t)/8000)+1);return '<div class="card"><div class="row"><b>'+s.k+'</b><span class="note">'+s.id+'</span></div><div class="steps"><i class="d"></i><i class="'+(d>1?'d':'')+'"></i><i class="'+(d>2?'d':'')+'"></i></div><span class="note">'+["","موصول ہو گئی","زیرِ جائزہ","حل ہو گئی"][d]+'</span></div>'}).join(""):'<p class="note">ابھی کوئی شکایت نہیں۔ اوپر سے پہلی شکایت درج کریں۔</p>')},
+ '<h2 style="margin-top:16px">آپ کی شکایات</h2>'+(saved.length?saved.map(function(s,i){var d=s.st||1;return '<div class="card"><div class="row"><b>'+s.k+'</b><span class="note">'+s.id+'</span></div><div class="steps"><i class="d"></i><i class="'+(d>1?'d':'')+'"></i><i class="'+(d>2?'d':'')+'"></i></div><span class="note">'+["","موصول ہو گئی","زیرِ جائزہ","حل ہو گئی"][d]+(s.sent?"":" (بھیجنا باقی ہے)")+'</span></div>'}).join(""):'<p class="note">ابھی کوئی شکایت نہیں۔ اوپر سے پہلی شکایت درج کریں۔</p>')},
 
 madad:function(){return '<h2>قریبی مدد</h2><p class="note">نقشہ Google Maps میں کھلے گا۔</p>'+
  [["🏥","قریبی کلینک اور ہسپتال","clinic+hospital"],["💧","پانی کا ٹینکر اور فلٹر پلانٹ","water+filtration+plant"],["💊","میڈیکل سٹور","pharmacy"],["🌾","منڈی اور کھاد ڈپو","grain+market"]].map(function(x){return '<a class="card row" style="text-decoration:none;color:inherit" target="_blank" rel="noopener" href="https://www.google.com/maps/search/'+x[2]+'+near+me"><span style="font-size:30px">'+x[0]+'</span><b style="flex:1;margin-inline-start:12px">'+x[1]+'</b><span>←</span></a>'}).join("")+
@@ -131,16 +137,24 @@ function eligible(){var f=+$("#fam").value||1,i=+$("#inc").value,l=+$("#land").v
  var h=out.length?out.map(function(x){return '<div class="card ok"><b>✅ '+x[0]+'</b><br>'+x[1]+'</div>'}).join(""):'<div class="card">اس وقت کوئی اسکیم نہیں ملی۔ مقامی یونین کونسل سے پوچھیں۔</div>';
  $("#res").innerHTML=h+'<p class="note">یہ صرف اندازہ ہے۔ اصل اہلیت کی تصدیق متعلقہ دفتر کرے گا۔ نمبر اور اسکیمیں بدل سکتی ہیں۔</p>';
  speak(out.length?"آپ کو "+num(out.length)+" اسکیموں کے لیے اہل ہو سکتے ہیں۔":"کوئی اسکیم نہیں ملی۔")}
+var FORM="https://docs.google.com/forms/d/e/1FAIpQLSfmy1ty8zzHCCK13o5fx7jtUayEgelDJ9P623vA-Tg40cFB9w/formResponse";
+function save(){try{localStorage.setItem("kaa-complaints",JSON.stringify(saved))}catch(e){}}
+function post(c){var b=new URLSearchParams();b.append("entry.2002602189",c.id);b.append("entry.1357354265",c.k);b.append("entry.1170306040",c.d);b.append("entry.293606800",c.dist||"");b.append("entry.890474903",c.ph||"");
+ return fetch(FORM,{method:"POST",mode:"no-cors",body:b}).then(function(){c.sent=true;save();if(cur=="shikayat")render()})}
+function flush(){saved.forEach(function(c){if(!c.sent&&c.d)post(c).catch(function(){})})}
+window.addEventListener("online",flush);
 function send(){var t=$("#txt").value.trim();if(!t)return toast("پہلے تفصیل لکھیں");
- var id="KA-"+Math.floor(1000+Math.random()*9000);saved.unshift({id:id,k:$("#kind").value,t:Date.now()});
- try{localStorage.setItem("kaa-complaints",JSON.stringify(saved))}catch(e){}
+ var id="KA-"+Math.floor(1000+Math.random()*9000);
+ var c={id:id,k:$("#kind").value,d:t,dist:$("#dist").value.trim(),ph:$("#ph").value.trim(),t:Date.now(),st:1,sent:false};
+ saved.unshift(c);save();
+ post(c).catch(function(){toast("انٹرنیٹ آنے پر شکایت خود بخود بھیج دی جائے گی")});
  toast("شکایت درج ہو گئی: "+id);speak("آپ کی شکایت درج ہو گئی۔");render()}
 function render(){
  $("#view").innerHTML=views[cur]();
  $("#nav").innerHTML=tabs.map(function(t){return '<button onclick="go(\''+t[0]+'\')" '+(t[0]==cur?'aria-current="true"':'')+'><span>'+t[1]+'</span>'+t[2]+'</button>'}).join("");
  window.scrollTo(0,0)}
-try{var mf={name:"Farmers Connect",short_name:"Farmers",start_url:location.href,display:"standalone",background_color:"#eef3f0",theme_color:"#1f6f5c",lang:"ur",dir:"rtl"};var ml=document.createElement("link");ml.rel="manifest";ml.href="data:application/manifest+json,"+encodeURIComponent(JSON.stringify(mf));document.head.appendChild(ml)}catch(e){}
-render();
+if("serviceWorker" in navigator&&location.protocol.indexOf("http")==0){navigator.serviceWorker.register("sw.js").catch(function(){})}
+flush();render();
 </script>
 </body>
 </html>
